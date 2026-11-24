@@ -1,0 +1,28 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>oculus_controller</name>
+  <version>0.0.1</version>
+
+  <description>
+    ROS 2 control controller for Oculus.
+  </description>
+
+  <maintainer email="your@email.com">Your Name</maintainer>
+
+  <license>Apache-2.0</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+
+  <depend>controller_interface</depend>
+  <depend>hardware_interface</depend>
+  <depend>pluginlib</depend>
+  <depend>rclcpp</depend>
+  <depend>rclcpp_lifecycle</depend>
+  <depend>geometry_msgs</depend>
+  <depend>sensor_msgs</depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+    <controller_interface plugin="${prefix}/oculus_broadcaster.xml"/>
+  </export>
+</package>

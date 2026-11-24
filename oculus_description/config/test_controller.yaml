@@ -1,0 +1,6 @@
+oculus_controller_manager:
+  ros__parameters:
+    update_rate: 100
+
+    oculus_broadcaster:
+      type: oculus_controller/OculusBroadcaster

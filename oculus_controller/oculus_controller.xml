@@ -1,0 +1,12 @@
+<library path="oculus_controller">
+  <class
+    name="oculus_controller/OculusBroadcaster"
+    type="oculus_broadcaster::OculusBroadcaster"
+    base_class_type="controller_interface::ControllerInterface">
+
+    <description>
+      ROS 2 control broadcaster for Oculus Quest controllers.
+    </description>
+
+  </class>
+</library>

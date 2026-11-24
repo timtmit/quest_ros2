@@ -1,0 +1,41 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <xacro:macro name="oculus_readers" params="ip_address:=192.168.1.50 port:=5555 use_right:=true use_left:=true">
+
+    <ros2_control name="OculusHardware" type="sensor">
+      <hardware>
+        <plugin>oculus_hardware_interface/OculusHardwareInterface</plugin>
+        <param name="ip_address">${ip_address}</param>
+        <param name="port">${port}</param>
+      </hardware>
+
+      <xacro:if value="${use_right}">
+        <sensor name="quest_right">
+          <state_interface name="position.x"/><state_interface name="position.y"/><state_interface name="position.z"/>
+          <state_interface name="orientation.x"/><state_interface name="orientation.y"/><state_interface name="orientation.z"/><state_interface name="orientation.w"/>
+          <state_interface name="joystick.x"/><state_interface name="joystick.y"/>
+          <state_interface name="trigger"/><state_interface name="grip"/>
+          <state_interface name="button.a"/><state_interface name="button.b"/>
+          <state_interface name="button.joystick"/><state_interface name="button.trigger"/>
+          <state_interface name="button.grip"/><state_interface name="button.thumb_up"/>
+        </sensor>
+      </xacro:if>
+
+      <xacro:if value="${use_left}">
+        <sensor name="quest_left">
+          <state_interface name="position.x"/><state_interface name="position.y"/><state_interface name="position.z"/>
+          <state_interface name="orientation.x"/><state_interface name="orientation.y"/><state_interface name="orientation.z"/><state_interface name="orientation.w"/>
+          <state_interface name="joystick.x"/><state_interface name="joystick.y"/>
+          <state_interface name="trigger"/><state_interface name="grip"/>
+          <state_interface name="button.x"/><state_interface name="button.y"/>
+          <state_interface name="button.joystick"/><state_interface name="button.trigger"/>
+          <state_interface name="button.grip"/><state_interface name="button.thumb_up"/>
+        </sensor>
+      </xacro:if>
+
+    </ros2_control>
+
+  </xacro:macro>
+
+</robot>

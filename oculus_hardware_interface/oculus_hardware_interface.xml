@@ -1,0 +1,10 @@
+<library path="oculus_hardware_interface">
+  <class name="oculus_hardware_interface/OculusHardwareInterface"
+         type="oculus_hardware_interface::OculusHardwareInterface"
+         base_class_type="hardware_interface::SensorInterface">
+    <description>
+      Hardware interface exposing Oculus (Meta) controller poses and button states
+      (via the ADB-based oculus_driver) as ros2_control state interfaces.
+    </description>
+  </class>
+</library>
