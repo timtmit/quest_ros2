@@ -1,0 +1,4 @@
+[submodule "third_party/oculus_reader"]
+	path = third_party/oculus_reader
+	url = https://github.com/timtmit/oculus_reader.git
+	branch = cpp_version
