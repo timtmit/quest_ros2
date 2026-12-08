@@ -5,6 +5,7 @@
 
 #include "controller_interface/controller_interface.hpp"
 #include "geometry_msgs/msg/pose_stamped.hpp"
+#include "geometry_msgs/msg/twist_stamped.hpp"
 #include "rclcpp/rclcpp.hpp"
 #include "sensor_msgs/msg/joy.hpp"
 
@@ -60,6 +61,10 @@ private:
     std::size_t button_grip = INVALID_INDEX;
     std::size_t button_thumb_up = INVALID_INDEX;
     std::size_t position_tracked = INVALID_INDEX;
+
+    // velocity.linear.x/y/z, velocity.angular.x/y/z
+    std::size_t velocity[6] = {INVALID_INDEX, INVALID_INDEX, INVALID_INDEX, INVALID_INDEX, INVALID_INDEX, INVALID_INDEX};
+    std::size_t velocity_valid = INVALID_INDEX;
   };
 
   bool find_interface_indices(
@@ -67,6 +72,11 @@ private:
     HandInterfaces & hand);
 
   double get_value_or_zero(std::size_t index) const;
+
+  void publish_twist(
+    const HandInterfaces & hand,
+    const rclcpp::Time & stamp,
+    const rclcpp::Publisher<geometry_msgs::msg::TwistStamped>::SharedPtr & publisher) const;
 
   bool has_index(std::size_t index) const
     {
@@ -77,13 +87,17 @@ private:
   HandInterfaces right_;
 
   // quest_sample/seq and /stamp: poses are published once per headset sample, stamped when the headset
-  // emitted it (the controller manager polls faster than the ~72 Hz stream; repeats are not published).
+  // emitted it (the controller manager polls faster than the headset streams; repeats are not published).
   std::size_t sample_seq_ = INVALID_INDEX;
   std::size_t sample_stamp_ = INVALID_INDEX;
   double last_seq_ = 0.0;
 
   rclcpp::Publisher<geometry_msgs::msg::PoseStamped>::SharedPtr left_pose_pub_;
   rclcpp::Publisher<geometry_msgs::msg::PoseStamped>::SharedPtr right_pose_pub_;
+
+  // Controller velocity of the same sample as the pose (same stamp), published just before it.
+  rclcpp::Publisher<geometry_msgs::msg::TwistStamped>::SharedPtr left_twist_pub_;
+  rclcpp::Publisher<geometry_msgs::msg::TwistStamped>::SharedPtr right_twist_pub_;
 
   rclcpp::Publisher<sensor_msgs::msg::Joy>::SharedPtr left_joy_pub_;
   rclcpp::Publisher<sensor_msgs::msg::Joy>::SharedPtr right_joy_pub_;
