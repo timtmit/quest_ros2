@@ -59,6 +59,7 @@ private:
     std::size_t button_trigger = INVALID_INDEX;
     std::size_t button_grip = INVALID_INDEX;
     std::size_t button_thumb_up = INVALID_INDEX;
+    std::size_t position_tracked = INVALID_INDEX;
   };
 
   bool find_interface_indices(
@@ -74,6 +75,12 @@ private:
 
   HandInterfaces left_;
   HandInterfaces right_;
+
+  // quest_sample/seq and /stamp: poses are published once per headset sample, stamped when the headset
+  // emitted it (the controller manager polls faster than the ~72 Hz stream; repeats are not published).
+  std::size_t sample_seq_ = INVALID_INDEX;
+  std::size_t sample_stamp_ = INVALID_INDEX;
+  double last_seq_ = 0.0;
 
   rclcpp::Publisher<geometry_msgs::msg::PoseStamped>::SharedPtr left_pose_pub_;
   rclcpp::Publisher<geometry_msgs::msg::PoseStamped>::SharedPtr right_pose_pub_;

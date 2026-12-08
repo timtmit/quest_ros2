@@ -72,6 +72,9 @@ OculusBroadcaster::state_interface_configuration() const
 {
   std::vector<std::string> interfaces;
 
+  interfaces.push_back("quest_sample/seq");
+  interfaces.push_back("quest_sample/stamp");
+
   interfaces.push_back("quest_left/position.x");
   interfaces.push_back("quest_left/position.y");
   interfaces.push_back("quest_left/position.z");
@@ -93,6 +96,7 @@ OculusBroadcaster::state_interface_configuration() const
   interfaces.push_back("quest_left/button.trigger");
   interfaces.push_back("quest_left/button.grip");
   interfaces.push_back("quest_left/button.thumb_up");
+  interfaces.push_back("quest_left/position_tracked");
 
   interfaces.push_back("quest_right/position.x");
   interfaces.push_back("quest_right/position.y");
@@ -115,6 +119,7 @@ OculusBroadcaster::state_interface_configuration() const
   interfaces.push_back("quest_right/button.trigger");
   interfaces.push_back("quest_right/button.grip");
   interfaces.push_back("quest_right/button.thumb_up");
+  interfaces.push_back("quest_right/position_tracked");
 
   return controller_interface::InterfaceConfiguration{
     controller_interface::interface_configuration_type::INDIVIDUAL,
@@ -192,6 +197,9 @@ bool OculusBroadcaster::find_interface_indices(
 
     else if (full_name == prefix + "/button.thumb_up")
       hand.button_thumb_up = i;
+
+    else if (full_name == prefix + "/position_tracked")
+      hand.position_tracked = i;
   }
 
   const bool pose_ok =
@@ -219,7 +227,8 @@ bool OculusBroadcaster::find_interface_indices(
     has_index(hand.button_grip) &&
     has_index(hand.button_thumb_up);
 
-  const bool all_found = pose_ok && joystick_ok && analog_ok && buttons_ok;
+  const bool all_found =
+    pose_ok && joystick_ok && analog_ok && buttons_ok && has_index(hand.position_tracked);
 
   if (!all_found)
   {
@@ -240,6 +249,18 @@ controller_interface::CallbackReturn OculusBroadcaster::on_activate(
     get_node()->get_logger(),
     "Activating OculusBroadcaster with %zu state interfaces",
     state_interfaces_.size());
+
+  for (std::size_t i = 0; i < state_interfaces_.size(); ++i)
+  {
+    if (state_interfaces_[i].get_name() == "quest_sample/seq") sample_seq_ = i;
+    else if (state_interfaces_[i].get_name() == "quest_sample/stamp") sample_stamp_ = i;
+  }
+  if (!has_index(sample_seq_) || !has_index(sample_stamp_))
+  {
+    RCLCPP_ERROR(get_node()->get_logger(), "Missing state interfaces quest_sample/seq, quest_sample/stamp");
+    return controller_interface::CallbackReturn::ERROR;
+  }
+  last_seq_ = 0.0;
 
   if (!find_interface_indices("quest_left", left_))
   {
@@ -288,61 +309,82 @@ controller_interface::return_type OculusBroadcaster::update(
   const rclcpp::Time & time,
   const rclcpp::Duration & /*period*/)
 {
-  geometry_msgs::msg::PoseStamped left_pose;
+  // Poses: only on a new headset sample, stamped with its emit time. Joy: every cycle, as before
+  // (the teleop dead-man times out on the Joy rate, not on the headset gaps).
+  const double seq = get_value_or_zero(sample_seq_);
+  const bool new_sample = seq != last_seq_ && seq > 0.0;
+  last_seq_ = seq;
+  const double sample_stamp = get_value_or_zero(sample_stamp_);
+  const rclcpp::Time pose_time =
+    sample_stamp > 0.0 ? rclcpp::Time(static_cast<int64_t>(sample_stamp * 1e9), time.get_clock_type()) : time;
 
-  left_pose.header.stamp = time;
-  left_pose.header.frame_id = "oculus";
+  // A pose is only published while the headset cameras measure that controller's position: on the
+  // arm-model fallback (controller out of view) the position is made up, the teleop must not follow
+  // it. Subscribers see a gap and hold their target.
+  const bool left_tracked = get_value_or_zero(left_.position_tracked) > 0.5;
+  const bool right_tracked = get_value_or_zero(right_.position_tracked) > 0.5;
 
-  left_pose.pose.position.x =
-    get_value_or_zero(left_.position_x);
+  if (new_sample && left_tracked)
+  {
+    geometry_msgs::msg::PoseStamped left_pose;
 
-  left_pose.pose.position.y =
-    get_value_or_zero(left_.position_y);
+    left_pose.header.stamp = pose_time;
+    left_pose.header.frame_id = "oculus";
 
-  left_pose.pose.position.z =
-    get_value_or_zero(left_.position_z);
+    left_pose.pose.position.x =
+      get_value_or_zero(left_.position_x);
 
-  left_pose.pose.orientation.x =
-    get_value_or_zero(left_.orientation_x);
+    left_pose.pose.position.y =
+      get_value_or_zero(left_.position_y);
 
-  left_pose.pose.orientation.y =
-    get_value_or_zero(left_.orientation_y);
+    left_pose.pose.position.z =
+      get_value_or_zero(left_.position_z);
 
-  left_pose.pose.orientation.z =
-    get_value_or_zero(left_.orientation_z);
+    left_pose.pose.orientation.x =
+      get_value_or_zero(left_.orientation_x);
 
-  left_pose.pose.orientation.w =
-    get_value_or_zero(left_.orientation_w);
+    left_pose.pose.orientation.y =
+      get_value_or_zero(left_.orientation_y);
 
-  left_pose_pub_->publish(left_pose);
+    left_pose.pose.orientation.z =
+      get_value_or_zero(left_.orientation_z);
 
-  geometry_msgs::msg::PoseStamped right_pose;
+    left_pose.pose.orientation.w =
+      get_value_or_zero(left_.orientation_w);
 
-  right_pose.header.stamp = time;
-  right_pose.header.frame_id = "oculus";
+    left_pose_pub_->publish(left_pose);
+  }
 
-  right_pose.pose.position.x =
-    get_value_or_zero(right_.position_x);
+  if (new_sample && right_tracked)
+  {
+    geometry_msgs::msg::PoseStamped right_pose;
 
-  right_pose.pose.position.y =
-    get_value_or_zero(right_.position_y);
+    right_pose.header.stamp = pose_time;
+    right_pose.header.frame_id = "oculus";
 
-  right_pose.pose.position.z =
-    get_value_or_zero(right_.position_z);
+    right_pose.pose.position.x =
+      get_value_or_zero(right_.position_x);
 
-  right_pose.pose.orientation.x =
-    get_value_or_zero(right_.orientation_x);
+    right_pose.pose.position.y =
+      get_value_or_zero(right_.position_y);
 
-  right_pose.pose.orientation.y =
-    get_value_or_zero(right_.orientation_y);
+    right_pose.pose.position.z =
+      get_value_or_zero(right_.position_z);
 
-  right_pose.pose.orientation.z =
-    get_value_or_zero(right_.orientation_z);
+    right_pose.pose.orientation.x =
+      get_value_or_zero(right_.orientation_x);
 
-  right_pose.pose.orientation.w =
-    get_value_or_zero(right_.orientation_w);
+    right_pose.pose.orientation.y =
+      get_value_or_zero(right_.orientation_y);
 
-  right_pose_pub_->publish(right_pose);
+    right_pose.pose.orientation.z =
+      get_value_or_zero(right_.orientation_z);
+
+    right_pose.pose.orientation.w =
+      get_value_or_zero(right_.orientation_w);
+
+    right_pose_pub_->publish(right_pose);
+  }
 
   sensor_msgs::msg::Joy left_joy;
 
