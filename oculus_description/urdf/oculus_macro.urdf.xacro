@@ -1,14 +1,23 @@
 <?xml version="1.0"?>
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro">
 
-  <xacro:macro name="oculus_readers" params="ip_address:=192.168.1.50 port:=5555 use_right:=true use_left:=true">
+  <xacro:macro name="oculus_readers" params="ip_address:=192.168.1.50 port:=5555 use_right:=true use_left:=true restore_sleep:=false">
 
     <ros2_control name="OculusHardware" type="sensor">
       <hardware>
         <plugin>oculus_hardware_interface/OculusHardwareInterface</plugin>
         <param name="ip_address">${ip_address}</param>
         <param name="port">${port}</param>
+        <!-- true to put the headset back to sleep on exit (its tracking then needs a move to restart) -->
+        <param name="restore_sleep">${restore_sleep}</param>
       </hardware>
+
+      <!-- Latest headset sample. seq increments on each new one (the controller manager polls faster
+           than the headset streams), stamp is the headset emit time on the host clock, in s.
+           No colon-space in this comment (launch parses robot_description as YAML). -->
+      <sensor name="quest_sample">
+        <state_interface name="seq"/><state_interface name="stamp"/>
+      </sensor>
 
       <xacro:if value="${use_right}">
         <sensor name="quest_right">
@@ -19,6 +28,7 @@
           <state_interface name="button.a"/><state_interface name="button.b"/>
           <state_interface name="button.joystick"/><state_interface name="button.trigger"/>
           <state_interface name="button.grip"/><state_interface name="button.thumb_up"/>
+          <state_interface name="position_tracked"/>
         </sensor>
       </xacro:if>
 
@@ -31,6 +41,7 @@
           <state_interface name="button.x"/><state_interface name="button.y"/>
           <state_interface name="button.joystick"/><state_interface name="button.trigger"/>
           <state_interface name="button.grip"/><state_interface name="button.thumb_up"/>
+          <state_interface name="position_tracked"/>
         </sensor>
       </xacro:if>
 

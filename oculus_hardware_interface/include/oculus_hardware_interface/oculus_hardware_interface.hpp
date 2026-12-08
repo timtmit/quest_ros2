@@ -28,6 +28,7 @@ struct ButtonPointers {
 struct SensorCache {
   char hand;
   PosePointers pose;
+  double* position_tracked = nullptr;  // 1 = position measured by the headset cameras
   std::unordered_map<std::string, std::vector<ButtonPointers>> oculus_key_to_interfaces;
 };
 
@@ -46,16 +47,20 @@ private:
 
   void update_pose(const SensorCache & cache, const OculusReader::Transforms & transforms);
   void update_buttons(const SensorCache & cache, const oculus_reader::Buttons & buttons);
+  static double position_tracked(char hand, const OculusReader::Sample & sample);
 
   std::string ip_address_;
   int port_{5555};
   std::string apk_name_{"com.rail.oculus.teleop"};
+  bool restore_sleep_ = false;  // headset back to sleep on deactivate
   oculus_reader::ControllerMode controller_mode_;
 
   std::unique_ptr<OculusReader> reader_;
   std::vector<double> state_values_data_;
   std::vector<std::string> state_interfaces_names_;
   std::vector<SensorCache> sensors_cache_;
+  double* sample_seq_ = nullptr;    // quest_sample/seq
+  double* sample_stamp_ = nullptr;  // quest_sample/stamp
 };
 
 } // namespace oculus_hardware_interface

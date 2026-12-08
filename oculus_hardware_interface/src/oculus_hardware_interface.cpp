@@ -1,6 +1,7 @@
 #include "oculus_hardware_interface/oculus_hardware_interface.hpp"
 
 #include <Eigen/Geometry>
+#include <algorithm>
 #include <variant>
 #include "pluginlib/class_list_macros.hpp"
 #include "rclcpp/rclcpp.hpp"
@@ -81,6 +82,14 @@ hardware_interface::CallbackReturn OculusHardwareInterface::on_init(const hardwa
   }
 
   apk_name_ = get_param("apk_name", "com.rail.oculus.teleop");
+  // Put the headset back to sleep when the hardware is deactivated? Default no: once asleep, its
+  // position tracking only restarts after the headset moves (the next run would get no measured
+  // controller pose while it lies on the table).
+  {
+    std::string value = get_param("restore_sleep", "false");  // xacro writes True/False
+    std::transform(value.begin(), value.end(), value.begin(), ::tolower);
+    restore_sleep_ = value == "true";
+  }
 
   size_t total_ifs = 0;
   for (const auto & s : info_.sensors) total_ifs += s.state_interfaces.size();
@@ -96,13 +105,18 @@ hardware_interface::CallbackReturn OculusHardwareInterface::on_init(const hardwa
       state_interfaces_names_.push_back(sensor.name + "/" + sif.name);
       double* ptr = &state_values_data_[idx];
 
-      if (sif.name == "position.x") cache.pose.px = ptr;
+      if (sensor.name == "quest_sample") {
+        if (sif.name == "seq") sample_seq_ = ptr;
+        else if (sif.name == "stamp") sample_stamp_ = ptr;
+      }
+      else if (sif.name == "position.x") cache.pose.px = ptr;
       else if (sif.name == "position.y") cache.pose.py = ptr;
       else if (sif.name == "position.z") cache.pose.pz = ptr;
       else if (sif.name == "orientation.x") cache.pose.qx = ptr;
       else if (sif.name == "orientation.y") cache.pose.qy = ptr;
       else if (sif.name == "orientation.z") cache.pose.qz = ptr;
       else if (sif.name == "orientation.w") cache.pose.qw = ptr;
+      else if (sif.name == "position_tracked") cache.position_tracked = ptr;
       else {
         auto [dk, di] = get_driver_key(sif.name, cache.hand);
         if (!dk.empty()) cache.oculus_key_to_interfaces[dk].push_back({ptr, di});
@@ -151,15 +165,30 @@ void OculusHardwareInterface::update_buttons(const SensorCache & cache, const oc
   }
 }
 
+double OculusHardwareInterface::position_tracked(char hand, const OculusReader::Sample & sample)
+{
+  // No pose in the sample: the headset has no valid pose for this controller at all.
+  if (sample.transforms.find(hand) == sample.transforms.end()) return 0.0;
+  // Measured by the headset cameras, or estimated (arm model, controller out of view)? An APK
+  // that doesn't send the flag can't tell: count the pose as tracked, as before.
+  const auto it = sample.buttons.find(hand == 'r' ? "rightPosTracked" : "leftPosTracked");
+  if (it == sample.buttons.end() || !std::holds_alternative<std::vector<double>>(it->second)) return 1.0;
+  const auto & values = std::get<std::vector<double>>(it->second);
+  return (!values.empty() && values[0] > 0.5) ? 1.0 : 0.0;
+}
+
 hardware_interface::return_type OculusHardwareInterface::read(const rclcpp::Time &, const rclcpp::Duration &)
 {
   if (!reader_) return hardware_interface::return_type::OK;
-  const auto [transforms, buttons] = reader_->get_transformations_and_buttons();
+  const auto sample = reader_->get_sample();
 
   for (const auto & cache : sensors_cache_) {
-    if (cache.hand != '\0') update_pose(cache, transforms);
-    update_buttons(cache, buttons);
+    if (cache.hand != '\0') update_pose(cache, sample.transforms);
+    update_buttons(cache, sample.buttons);
+    if (cache.position_tracked) *cache.position_tracked = position_tracked(cache.hand, sample);
   }
+  if (sample_seq_) *sample_seq_ = static_cast<double>(sample.seq);
+  if (sample_stamp_) *sample_stamp_ = sample.stamp;
   return hardware_interface::return_type::OK;
 }
 
@@ -167,6 +196,7 @@ hardware_interface::CallbackReturn OculusHardwareInterface::on_activate(const rc
 {
   try {
     reader_ = std::make_unique<OculusReader>(ip_address_, port_, apk_name_, false, true, controller_mode_);
+    reader_->set_restore_sleep_on_stop(restore_sleep_);
   } catch (const std::exception & e) {
     RCLCPP_ERROR(
       rclcpp::get_logger("OculusHardwareInterface"),
