@@ -1,6 +1,6 @@
 oculus_controller_manager:
   ros__parameters:
-    update_rate: 100
+    update_rate: 125  # Hz, just above the 120 Hz headset stream
 
     oculus_broadcaster:
       type: oculus_controller/OculusBroadcaster
