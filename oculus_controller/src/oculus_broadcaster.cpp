@@ -8,6 +8,13 @@
 namespace oculus_broadcaster
 {
 
+namespace
+{
+const std::vector<std::string> kVelocityInterfaces = {
+  "velocity.linear.x", "velocity.linear.y", "velocity.linear.z",
+  "velocity.angular.x", "velocity.angular.y", "velocity.angular.z"};
+}  // namespace
+
 controller_interface::CallbackReturn OculusBroadcaster::on_init()
 {
   try
@@ -20,6 +27,16 @@ controller_interface::CallbackReturn OculusBroadcaster::on_init()
     right_pose_pub_ =
       get_node()->create_publisher<geometry_msgs::msg::PoseStamped>(
         "~/right/pose",
+        rclcpp::SensorDataQoS());
+
+    left_twist_pub_ =
+      get_node()->create_publisher<geometry_msgs::msg::TwistStamped>(
+        "~/left/twist",
+        rclcpp::SensorDataQoS());
+
+    right_twist_pub_ =
+      get_node()->create_publisher<geometry_msgs::msg::TwistStamped>(
+        "~/right/twist",
         rclcpp::SensorDataQoS());
 
     left_joy_pub_ =
@@ -97,6 +114,8 @@ OculusBroadcaster::state_interface_configuration() const
   interfaces.push_back("quest_left/button.grip");
   interfaces.push_back("quest_left/button.thumb_up");
   interfaces.push_back("quest_left/position_tracked");
+  for (const auto & name : kVelocityInterfaces) interfaces.push_back("quest_left/" + name);
+  interfaces.push_back("quest_left/velocity_valid");
 
   interfaces.push_back("quest_right/position.x");
   interfaces.push_back("quest_right/position.y");
@@ -120,6 +139,8 @@ OculusBroadcaster::state_interface_configuration() const
   interfaces.push_back("quest_right/button.grip");
   interfaces.push_back("quest_right/button.thumb_up");
   interfaces.push_back("quest_right/position_tracked");
+  for (const auto & name : kVelocityInterfaces) interfaces.push_back("quest_right/" + name);
+  interfaces.push_back("quest_right/velocity_valid");
 
   return controller_interface::InterfaceConfiguration{
     controller_interface::interface_configuration_type::INDIVIDUAL,
@@ -200,7 +221,20 @@ bool OculusBroadcaster::find_interface_indices(
 
     else if (full_name == prefix + "/position_tracked")
       hand.position_tracked = i;
+
+    else if (full_name == prefix + "/velocity_valid")
+      hand.velocity_valid = i;
+
+    for (std::size_t k = 0; k < kVelocityInterfaces.size(); ++k)
+    {
+      if (full_name == prefix + "/" + kVelocityInterfaces[k])
+        hand.velocity[k] = i;
+    }
   }
+
+  bool velocity_ok = has_index(hand.velocity_valid);
+  for (const auto index : hand.velocity)
+    velocity_ok = velocity_ok && has_index(index);
 
   const bool pose_ok =
     has_index(hand.position_x) &&
@@ -228,7 +262,7 @@ bool OculusBroadcaster::find_interface_indices(
     has_index(hand.button_thumb_up);
 
   const bool all_found =
-    pose_ok && joystick_ok && analog_ok && buttons_ok && has_index(hand.position_tracked);
+    pose_ok && joystick_ok && analog_ok && buttons_ok && velocity_ok && has_index(hand.position_tracked);
 
   if (!all_found)
   {
@@ -305,6 +339,27 @@ double OculusBroadcaster::get_value_or_zero(std::size_t index) const
 }
 
 
+void OculusBroadcaster::publish_twist(
+  const HandInterfaces & hand,
+  const rclcpp::Time & stamp,
+  const rclcpp::Publisher<geometry_msgs::msg::TwistStamped>::SharedPtr & publisher) const
+{
+  if (get_value_or_zero(hand.velocity_valid) < 0.5)
+    return;
+
+  geometry_msgs::msg::TwistStamped twist;
+  twist.header.stamp = stamp;
+  twist.header.frame_id = "oculus";
+  twist.twist.linear.x = get_value_or_zero(hand.velocity[0]);
+  twist.twist.linear.y = get_value_or_zero(hand.velocity[1]);
+  twist.twist.linear.z = get_value_or_zero(hand.velocity[2]);
+  twist.twist.angular.x = get_value_or_zero(hand.velocity[3]);
+  twist.twist.angular.y = get_value_or_zero(hand.velocity[4]);
+  twist.twist.angular.z = get_value_or_zero(hand.velocity[5]);
+  publisher->publish(twist);
+}
+
+
 controller_interface::return_type OculusBroadcaster::update(
   const rclcpp::Time & time,
   const rclcpp::Duration & /*period*/)
@@ -326,6 +381,8 @@ controller_interface::return_type OculusBroadcaster::update(
 
   if (new_sample && left_tracked)
   {
+    publish_twist(left_, pose_time, left_twist_pub_);
+
     geometry_msgs::msg::PoseStamped left_pose;
 
     left_pose.header.stamp = pose_time;
@@ -357,6 +414,8 @@ controller_interface::return_type OculusBroadcaster::update(
 
   if (new_sample && right_tracked)
   {
+    publish_twist(right_, pose_time, right_twist_pub_);
+
     geometry_msgs::msg::PoseStamped right_pose;
 
     right_pose.header.stamp = pose_time;
