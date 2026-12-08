@@ -2,6 +2,13 @@
 
 ros2_control hardware interface + broadcaster for the Meta Quest controllers (poses and buttons, read over ADB).
 
+Topics of `oculus_broadcaster`, per controller (`left`, `right`):
+- `~/<side>/pose` (`PoseStamped`): one per headset sample, only while the cameras track the controller, stamped
+  with the headset emit time.
+- `~/<side>/twist` (`TwistStamped`): controller velocity (IMU) of the same sample, same stamp, published just
+  before the pose.
+- `~/<side>/joy` (`Joy`): buttons and axes, every controller manager cycle.
+
 ## Build
 
 The C++ ADB reader comes from the `oculus_reader` submodule (`third_party/`, ignored by colcon and built
