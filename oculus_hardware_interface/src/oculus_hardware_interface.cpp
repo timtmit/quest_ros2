@@ -18,6 +18,14 @@ char OculusHardwareInterface::hand_char_from_sensor_name(const std::string & nam
 
 std::pair<std::string, int> OculusHardwareInterface::get_driver_key(const std::string & urdf_if, char hand)
 {
+  // "<hand>Vel vx vy vz wx wy wz"
+  static const std::vector<std::string> velocity_ifs = {
+    "velocity.linear.x", "velocity.linear.y", "velocity.linear.z",
+    "velocity.angular.x", "velocity.angular.y", "velocity.angular.z"};
+  const auto vel = std::find(velocity_ifs.begin(), velocity_ifs.end(), urdf_if);
+  if (vel != velocity_ifs.end() && (hand == 'r' || hand == 'l')) {
+    return {hand == 'r' ? "rightVel" : "leftVel", static_cast<int>(vel - velocity_ifs.begin())};
+  }
   if (hand == 'r') {
     if (urdf_if == "button.a")         return {"A", -1};
     if (urdf_if == "button.b")         return {"B", -1};
@@ -117,6 +125,7 @@ hardware_interface::CallbackReturn OculusHardwareInterface::on_init(const hardwa
       else if (sif.name == "orientation.z") cache.pose.qz = ptr;
       else if (sif.name == "orientation.w") cache.pose.qw = ptr;
       else if (sif.name == "position_tracked") cache.position_tracked = ptr;
+      else if (sif.name == "velocity_valid") cache.velocity_valid = ptr;
       else {
         auto [dk, di] = get_driver_key(sif.name, cache.hand);
         if (!dk.empty()) cache.oculus_key_to_interfaces[dk].push_back({ptr, di});
@@ -186,6 +195,10 @@ hardware_interface::return_type OculusHardwareInterface::read(const rclcpp::Time
     if (cache.hand != '\0') update_pose(cache, sample.transforms);
     update_buttons(cache, sample.buttons);
     if (cache.position_tracked) *cache.position_tracked = position_tracked(cache.hand, sample);
+    // A sample without velocity leaves the previous values in place: flag them as stale.
+    if (cache.velocity_valid) {
+      *cache.velocity_valid = sample.buttons.count(cache.hand == 'r' ? "rightVel" : "leftVel") ? 1.0 : 0.0;
+    }
   }
   if (sample_seq_) *sample_seq_ = static_cast<double>(sample.seq);
   if (sample_stamp_) *sample_stamp_ = sample.stamp;
