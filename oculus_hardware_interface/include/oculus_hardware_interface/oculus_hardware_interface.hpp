@@ -29,6 +29,7 @@ struct SensorCache {
   char hand;
   PosePointers pose;
   double* position_tracked = nullptr;  // 1 = position measured by the headset cameras
+  double* velocity_valid = nullptr;    // 1 = velocity.* belong to the current sample
   std::unordered_map<std::string, std::vector<ButtonPointers>> oculus_key_to_interfaces;
 };
 
