@@ -1,0 +1,10 @@
+<library path="quest_hardware_interface">
+  <class name="quest_hardware_interface/QuestHardwareInterface"
+         type="quest_hardware_interface::QuestHardwareInterface"
+         base_class_type="hardware_interface::SensorInterface">
+    <description>
+      Hardware interface exposing Meta Quest controller poses and button states
+      (via the ADB-based oculus_reader driver) as ros2_control state interfaces.
+    </description>
+  </class>
+</library>

@@ -1,4 +1,4 @@
-#include "oculus_hardware_interface/oculus_hardware_interface.hpp"
+#include "quest_hardware_interface/quest_hardware_interface.hpp"
 
 #include <Eigen/Geometry>
 #include <algorithm>
@@ -6,17 +6,17 @@
 #include "pluginlib/class_list_macros.hpp"
 #include "rclcpp/rclcpp.hpp"
 
-namespace oculus_hardware_interface
+namespace quest_hardware_interface
 {
 
-char OculusHardwareInterface::hand_char_from_sensor_name(const std::string & name)
+char QuestHardwareInterface::hand_char_from_sensor_name(const std::string & name)
 {
   if (name.find("left") != std::string::npos) return 'l';
   if (name.find("right") != std::string::npos) return 'r';
   return '\0';
 }
 
-std::pair<std::string, int> OculusHardwareInterface::get_driver_key(const std::string & urdf_if, char hand)
+std::pair<std::string, int> QuestHardwareInterface::get_driver_key(const std::string & urdf_if, char hand)
 {
   // "<hand>Vel vx vy vz wx wy wz"
   static const std::vector<std::string> velocity_ifs = {
@@ -52,7 +52,7 @@ std::pair<std::string, int> OculusHardwareInterface::get_driver_key(const std::s
   return {"", -1};
 }
 
-hardware_interface::CallbackReturn OculusHardwareInterface::on_init(const hardware_interface::HardwareInfo & info)
+hardware_interface::CallbackReturn QuestHardwareInterface::on_init(const hardware_interface::HardwareInfo & info)
 {
   if (hardware_interface::SensorInterface::on_init(info) != hardware_interface::CallbackReturn::SUCCESS)
     return hardware_interface::CallbackReturn::ERROR;
@@ -71,7 +71,7 @@ hardware_interface::CallbackReturn OculusHardwareInterface::on_init(const hardwa
     controller_mode_ = oculus_reader::ControllerMode::BOTH;
   } else {
     RCLCPP_WARN(
-      rclcpp::get_logger("OculusHardwareInterface"),
+      rclcpp::get_logger("QuestHardwareInterface"),
       "Invalid controller_mode '%s'. Defaulting to BOTH.",
       mode.c_str());
 
@@ -83,7 +83,7 @@ hardware_interface::CallbackReturn OculusHardwareInterface::on_init(const hardwa
     port_ = std::stoi(port_str);
   } catch (const std::exception & e) {
     RCLCPP_WARN(
-      rclcpp::get_logger("OculusHardwareInterface"),
+      rclcpp::get_logger("QuestHardwareInterface"),
       "Invalid port parameter '%s'. Defaulting to 5555. Details: %s",
       port_str.c_str(), e.what());
     port_ = 5555;
@@ -128,7 +128,7 @@ hardware_interface::CallbackReturn OculusHardwareInterface::on_init(const hardwa
       else if (sif.name == "velocity_valid") cache.velocity_valid = ptr;
       else {
         auto [dk, di] = get_driver_key(sif.name, cache.hand);
-        if (!dk.empty()) cache.oculus_key_to_interfaces[dk].push_back({ptr, di});
+        if (!dk.empty()) cache.driver_key_to_interfaces[dk].push_back({ptr, di});
       }
       idx++;
     }
@@ -137,7 +137,7 @@ hardware_interface::CallbackReturn OculusHardwareInterface::on_init(const hardwa
   return hardware_interface::CallbackReturn::SUCCESS;
 }
 
-void OculusHardwareInterface::update_pose(const SensorCache & cache, const OculusReader::Transforms & transforms)
+void QuestHardwareInterface::update_pose(const SensorCache & cache, const OculusReader::Transforms & transforms)
 {
   auto it = transforms.find(cache.hand);
   if (it == transforms.end()) return;
@@ -155,9 +155,9 @@ void OculusHardwareInterface::update_pose(const SensorCache & cache, const Oculu
   if (cache.pose.qw) *cache.pose.qw = quat.w();
 }
 
-void OculusHardwareInterface::update_buttons(const SensorCache & cache, const oculus_reader::Buttons & buttons)
+void QuestHardwareInterface::update_buttons(const SensorCache & cache, const oculus_reader::Buttons & buttons)
 {
-  for (const auto & [driver_key, interfaces] : cache.oculus_key_to_interfaces) {
+  for (const auto & [driver_key, interfaces] : cache.driver_key_to_interfaces) {
     auto it = buttons.find(driver_key);
     if (it == buttons.end()) continue;
 
@@ -174,7 +174,7 @@ void OculusHardwareInterface::update_buttons(const SensorCache & cache, const oc
   }
 }
 
-double OculusHardwareInterface::position_tracked(char hand, const OculusReader::Sample & sample)
+double QuestHardwareInterface::position_tracked(char hand, const OculusReader::Sample & sample)
 {
   // No pose in the sample: the headset has no valid pose for this controller at all.
   if (sample.transforms.find(hand) == sample.transforms.end()) return 0.0;
@@ -186,7 +186,7 @@ double OculusHardwareInterface::position_tracked(char hand, const OculusReader::
   return (!values.empty() && values[0] > 0.5) ? 1.0 : 0.0;
 }
 
-hardware_interface::return_type OculusHardwareInterface::read(const rclcpp::Time &, const rclcpp::Duration &)
+hardware_interface::return_type QuestHardwareInterface::read(const rclcpp::Time &, const rclcpp::Duration &)
 {
   if (!reader_) return hardware_interface::return_type::OK;
   const auto sample = reader_->get_sample();
@@ -205,14 +205,14 @@ hardware_interface::return_type OculusHardwareInterface::read(const rclcpp::Time
   return hardware_interface::return_type::OK;
 }
 
-hardware_interface::CallbackReturn OculusHardwareInterface::on_activate(const rclcpp_lifecycle::State &)
+hardware_interface::CallbackReturn QuestHardwareInterface::on_activate(const rclcpp_lifecycle::State &)
 {
   try {
     reader_ = std::make_unique<OculusReader>(ip_address_, port_, apk_name_, false, true, controller_mode_);
     reader_->set_restore_sleep_on_stop(restore_sleep_);
   } catch (const std::exception & e) {
     RCLCPP_ERROR(
-      rclcpp::get_logger("OculusHardwareInterface"),
+      rclcpp::get_logger("QuestHardwareInterface"),
       "Failed to activate OculusReader (ip='%s', port=%d, apk='%s'): %s",
       ip_address_.c_str(), port_, apk_name_.c_str(), e.what());
     return hardware_interface::CallbackReturn::ERROR;
@@ -220,14 +220,14 @@ hardware_interface::CallbackReturn OculusHardwareInterface::on_activate(const rc
   return hardware_interface::CallbackReturn::SUCCESS;
 }
 
-hardware_interface::CallbackReturn OculusHardwareInterface::on_deactivate(const rclcpp_lifecycle::State &)
+hardware_interface::CallbackReturn QuestHardwareInterface::on_deactivate(const rclcpp_lifecycle::State &)
 {
   reader_.reset();
   std::fill(state_values_data_.begin(), state_values_data_.end(), 0.0);
   return hardware_interface::CallbackReturn::SUCCESS;
 }
 
-std::vector<hardware_interface::StateInterface> OculusHardwareInterface::export_state_interfaces()
+std::vector<hardware_interface::StateInterface> QuestHardwareInterface::export_state_interfaces()
 {
   std::vector<hardware_interface::StateInterface> interfaces;
   for (size_t i = 0; i < state_values_data_.size(); ++i) {
@@ -237,6 +237,6 @@ std::vector<hardware_interface::StateInterface> OculusHardwareInterface::export_
   return interfaces;
 }
 
-} // namespace oculus_hardware_interface
+} // namespace quest_hardware_interface
 
-PLUGINLIB_EXPORT_CLASS(oculus_hardware_interface::OculusHardwareInterface, hardware_interface::SensorInterface)
+PLUGINLIB_EXPORT_CLASS(quest_hardware_interface::QuestHardwareInterface, hardware_interface::SensorInterface)

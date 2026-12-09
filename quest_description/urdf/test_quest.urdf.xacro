@@ -1,0 +1,9 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="quest_test_robot">
+
+  <link name="base_link" />
+
+  <xacro:include filename="$(find quest_description)/urdf/quest_macro.urdf.xacro"/>
+  <xacro:quest_ros2_control ip_address="" port=""/>
+
+</robot>

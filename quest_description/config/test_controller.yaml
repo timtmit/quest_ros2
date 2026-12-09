@@ -1,0 +1,6 @@
+quest_controller_manager:
+  ros__parameters:
+    update_rate: 125  # Hz, just above the 120 Hz headset stream
+
+    quest_broadcaster:
+      type: quest_broadcaster/QuestBroadcaster

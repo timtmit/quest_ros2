@@ -1,0 +1,12 @@
+<library path="quest_broadcaster">
+  <class
+    name="quest_broadcaster/QuestBroadcaster"
+    type="quest_broadcaster::QuestBroadcaster"
+    base_class_type="controller_interface::ControllerInterface">
+
+    <description>
+      ROS 2 control broadcaster for the Meta Quest controllers.
+    </description>
+
+  </class>
+</library>

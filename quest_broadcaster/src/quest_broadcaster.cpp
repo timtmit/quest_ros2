@@ -1,11 +1,11 @@
-#include "oculus_controller/oculus_broadcaster.hpp"
+#include "quest_broadcaster/quest_broadcaster.hpp"
 
 #include <string>
 #include <vector>
 
 #include "pluginlib/class_list_macros.hpp"
 
-namespace oculus_broadcaster
+namespace quest_broadcaster
 {
 
 namespace
@@ -15,7 +15,7 @@ const std::vector<std::string> kVelocityInterfaces = {
   "velocity.angular.x", "velocity.angular.y", "velocity.angular.z"};
 }  // namespace
 
-controller_interface::CallbackReturn OculusBroadcaster::on_init()
+controller_interface::CallbackReturn QuestBroadcaster::on_init()
 {
   try
   {
@@ -62,19 +62,19 @@ controller_interface::CallbackReturn OculusBroadcaster::on_init()
   return controller_interface::CallbackReturn::SUCCESS;
 }
 
-controller_interface::CallbackReturn OculusBroadcaster::on_configure(
+controller_interface::CallbackReturn QuestBroadcaster::on_configure(
   const rclcpp_lifecycle::State & /*previous_state*/)
 {
   RCLCPP_INFO(
     get_node()->get_logger(),
-    "Configuring OculusBroadcaster");
+    "Configuring QuestBroadcaster");
 
   return controller_interface::CallbackReturn::SUCCESS;
 }
 
 
 controller_interface::InterfaceConfiguration
-OculusBroadcaster::command_interface_configuration() const
+QuestBroadcaster::command_interface_configuration() const
 {
   // This is a read-only broadcaster.
   return controller_interface::InterfaceConfiguration{
@@ -85,7 +85,7 @@ OculusBroadcaster::command_interface_configuration() const
 
 
 controller_interface::InterfaceConfiguration
-OculusBroadcaster::state_interface_configuration() const
+QuestBroadcaster::state_interface_configuration() const
 {
   std::vector<std::string> interfaces;
 
@@ -149,7 +149,7 @@ OculusBroadcaster::state_interface_configuration() const
 }
 
 
-bool OculusBroadcaster::find_interface_indices(
+bool QuestBroadcaster::find_interface_indices(
   const std::string & prefix,
   HandInterfaces & hand)
 {
@@ -276,12 +276,12 @@ bool OculusBroadcaster::find_interface_indices(
 }
 
 
-controller_interface::CallbackReturn OculusBroadcaster::on_activate(
+controller_interface::CallbackReturn QuestBroadcaster::on_activate(
   const rclcpp_lifecycle::State & /*previous_state*/)
 {
   RCLCPP_INFO(
     get_node()->get_logger(),
-    "Activating OculusBroadcaster with %zu state interfaces",
+    "Activating QuestBroadcaster with %zu state interfaces",
     state_interfaces_.size());
 
   for (std::size_t i = 0; i < state_interfaces_.size(); ++i)
@@ -308,20 +308,20 @@ controller_interface::CallbackReturn OculusBroadcaster::on_activate(
 
   RCLCPP_INFO(
     get_node()->get_logger(),
-    "Oculus interfaces successfully mapped.");
+    "Quest interfaces successfully mapped.");
 
   return controller_interface::CallbackReturn::SUCCESS;
 }
 
 
-controller_interface::CallbackReturn OculusBroadcaster::on_deactivate(
+controller_interface::CallbackReturn QuestBroadcaster::on_deactivate(
   const rclcpp_lifecycle::State & /*previous_state*/)
 {
   return controller_interface::CallbackReturn::SUCCESS;
 }
 
 
-double OculusBroadcaster::get_value_or_zero(std::size_t index) const
+double QuestBroadcaster::get_value_or_zero(std::size_t index) const
 {
   if (index == INVALID_INDEX)
   {
@@ -339,7 +339,7 @@ double OculusBroadcaster::get_value_or_zero(std::size_t index) const
 }
 
 
-void OculusBroadcaster::publish_twist(
+void QuestBroadcaster::publish_twist(
   const HandInterfaces & hand,
   const rclcpp::Time & stamp,
   const rclcpp::Publisher<geometry_msgs::msg::TwistStamped>::SharedPtr & publisher) const
@@ -349,7 +349,7 @@ void OculusBroadcaster::publish_twist(
 
   geometry_msgs::msg::TwistStamped twist;
   twist.header.stamp = stamp;
-  twist.header.frame_id = "oculus";
+  twist.header.frame_id = "quest";
   twist.twist.linear.x = get_value_or_zero(hand.velocity[0]);
   twist.twist.linear.y = get_value_or_zero(hand.velocity[1]);
   twist.twist.linear.z = get_value_or_zero(hand.velocity[2]);
@@ -360,7 +360,7 @@ void OculusBroadcaster::publish_twist(
 }
 
 
-controller_interface::return_type OculusBroadcaster::update(
+controller_interface::return_type QuestBroadcaster::update(
   const rclcpp::Time & time,
   const rclcpp::Duration & /*period*/)
 {
@@ -386,7 +386,7 @@ controller_interface::return_type OculusBroadcaster::update(
     geometry_msgs::msg::PoseStamped left_pose;
 
     left_pose.header.stamp = pose_time;
-    left_pose.header.frame_id = "oculus";
+    left_pose.header.frame_id = "quest";
 
     left_pose.pose.position.x =
       get_value_or_zero(left_.position_x);
@@ -419,7 +419,7 @@ controller_interface::return_type OculusBroadcaster::update(
     geometry_msgs::msg::PoseStamped right_pose;
 
     right_pose.header.stamp = pose_time;
-    right_pose.header.frame_id = "oculus";
+    right_pose.header.frame_id = "quest";
 
     right_pose.pose.position.x =
       get_value_or_zero(right_.position_x);
@@ -535,9 +535,9 @@ controller_interface::return_type OculusBroadcaster::update(
 }
 
 
-}  // namespace oculus_broadcaster
+}  // namespace quest_broadcaster
 
 
 PLUGINLIB_EXPORT_CLASS(
-  oculus_broadcaster::OculusBroadcaster,
+  quest_broadcaster::QuestBroadcaster,
   controller_interface::ControllerInterface)

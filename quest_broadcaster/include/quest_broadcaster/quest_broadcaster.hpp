@@ -9,10 +9,10 @@
 #include "rclcpp/rclcpp.hpp"
 #include "sensor_msgs/msg/joy.hpp"
 
-namespace oculus_broadcaster
+namespace quest_broadcaster
 {
 
-class OculusBroadcaster : public controller_interface::ControllerInterface
+class QuestBroadcaster : public controller_interface::ControllerInterface
 {
 public:
   controller_interface::CallbackReturn on_init() override;
@@ -103,4 +103,4 @@ private:
   rclcpp::Publisher<sensor_msgs::msg::Joy>::SharedPtr right_joy_pub_;
 };
 
-}  // namespace oculus_broadcaster
+}  // namespace quest_broadcaster

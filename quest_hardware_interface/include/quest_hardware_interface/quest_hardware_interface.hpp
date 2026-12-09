@@ -12,7 +12,7 @@
 
 #include "oculus_reader.hpp"
 
-namespace oculus_hardware_interface
+namespace quest_hardware_interface
 {
 
 struct PosePointers {
@@ -30,10 +30,10 @@ struct SensorCache {
   PosePointers pose;
   double* position_tracked = nullptr;  // 1 = position measured by the headset cameras
   double* velocity_valid = nullptr;    // 1 = velocity.* belong to the current sample
-  std::unordered_map<std::string, std::vector<ButtonPointers>> oculus_key_to_interfaces;
+  std::unordered_map<std::string, std::vector<ButtonPointers>> driver_key_to_interfaces;
 };
 
-class OculusHardwareInterface : public hardware_interface::SensorInterface
+class QuestHardwareInterface : public hardware_interface::SensorInterface
 {
 public:
   hardware_interface::CallbackReturn on_init(const hardware_interface::HardwareInfo & info) override;
@@ -64,4 +64,4 @@ private:
   double* sample_stamp_ = nullptr;  // quest_sample/stamp
 };
 
-} // namespace oculus_hardware_interface
+} // namespace quest_hardware_interface

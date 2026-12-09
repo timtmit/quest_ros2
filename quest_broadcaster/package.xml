@@ -1,10 +1,10 @@
 <?xml version="1.0"?>
 <package format="3">
-  <name>oculus_controller</name>
+  <name>quest_broadcaster</name>
   <version>0.0.1</version>
 
   <description>
-    ROS 2 control controller for Oculus.
+    ROS 2 control broadcaster for the Meta Quest controllers.
   </description>
 
   <maintainer email="your@email.com">Your Name</maintainer>
@@ -23,6 +23,6 @@
 
   <export>
     <build_type>ament_cmake</build_type>
-    <controller_interface plugin="${prefix}/oculus_broadcaster.xml"/>
+    <controller_interface plugin="${prefix}/quest_broadcaster.xml"/>
   </export>
 </package>

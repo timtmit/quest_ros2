@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.16)
 
-project(oculus_controller)
+project(quest_broadcaster)
 
 if(NOT CMAKE_CXX_STANDARD)
   set(CMAKE_CXX_STANDARD 17)
@@ -21,7 +21,7 @@ find_package(geometry_msgs REQUIRED)
 find_package(sensor_msgs REQUIRED)
 
 add_library(${PROJECT_NAME} SHARED
-  src/oculus_broadcaster.cpp
+  src/quest_broadcaster.cpp
 )
 
 target_include_directories(${PROJECT_NAME}
@@ -42,7 +42,7 @@ ament_target_dependencies(${PROJECT_NAME}
 
 pluginlib_export_plugin_description_file(
   controller_interface
-  oculus_controller.xml
+  quest_broadcaster.xml
 )
 
 install(
@@ -60,7 +60,7 @@ install(
 
 install(
   FILES
-    oculus_controller.xml
+    quest_broadcaster.xml
   DESTINATION share/${PROJECT_NAME}
 )
 

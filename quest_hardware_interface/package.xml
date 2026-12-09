@@ -1,9 +1,9 @@
 <?xml version="1.0"?>
 <?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
 <package format="3">
-  <name>oculus_hardware_interface</name>
+  <name>quest_hardware_interface</name>
   <version>0.1.0</version>
-  <description>ros2_control hardware interface wrapping the oculus_driver Meta oculus ADB reader</description>
+  <description>ros2_control hardware interface wrapping the oculus_reader ADB reader of the Meta Quest</description>
   <maintainer email="timothee.carecchio@inria.fr">Timothée Carecchio</maintainer>
   <license>TODO</license>
 
@@ -20,6 +20,6 @@
 
   <export>
     <build_type>ament_cmake</build_type>
-    <hardware_interface plugin="${prefix}/oculus_hardware_interface.xml"/>
+    <hardware_interface plugin="${prefix}/quest_hardware_interface.xml"/>
   </export>
 </package>

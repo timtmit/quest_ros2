@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(oculus_hardware_interface)
+project(quest_hardware_interface)
 
 find_package(ament_cmake REQUIRED)
 find_package(hardware_interface REQUIRED)
@@ -17,7 +17,7 @@ endif()
 add_subdirectory(${OCULUS_READER_CPP_DIR} oculus_reader_driver EXCLUDE_FROM_ALL)
 
 add_library(${PROJECT_NAME} SHARED
-  src/oculus_hardware_interface.cpp
+  src/quest_hardware_interface.cpp
 )
 
 target_include_directories(${PROJECT_NAME} PUBLIC
@@ -37,7 +37,7 @@ ament_target_dependencies(${PROJECT_NAME} PUBLIC
   rclcpp_lifecycle
 )
 
-pluginlib_export_plugin_description_file(hardware_interface oculus_hardware_interface.xml)
+pluginlib_export_plugin_description_file(hardware_interface quest_hardware_interface.xml)
 
 install(
   DIRECTORY include/
